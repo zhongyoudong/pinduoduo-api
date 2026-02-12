@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>优惠券排行榜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .stats {
+            background-color: #f9f9f9;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b6b;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .refresh-btn {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+        }
+        
+        .refresh-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .refresh-btn i {
+            margin-right: 5px;
+        }
+        
+        .ranking-list {
+            padding: 0;
+            list-style: none;
+        }
+        
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            transition: all 0.3s;
+        }
+        
+        .ranking-item:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .ranking-item:last-child {
+            border-bottom: none;
+        }
+        
+        .rank {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .rank-1, .rank-2, .rank-3 {
+            color: white;
+        }
+        
+        .rank-1 {
+            background: linear-gradient(135deg, #ffb347, #ffcc33);
+            box-shadow: 0 3px 10px rgba(255, 179, 71, 0.4);
+        }
+        
+        .rank-2 {
+            background: linear-gradient(135deg, #c2c2c2, #d9d9d9);
+            box-shadow: 0 3px 10px rgba(194, 194, 194, 0.4);
+        }
+        
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32, #e0a370);
+            box-shadow: 0 3px 10px rgba(205, 127, 50, 0.4);
+        }
+        
+        .rank-other {
+            background-color: #f1f1f1;
+            color: #666;
+        }
+        
+        .info {
+            flex-grow: 1;
+        }
+        
+        .uid {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .cost {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+        
+        .cost::before {
+            content: "¥";
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            gap: 10px;
+        }
+        
+        .page-btn {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .page-btn:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .page-btn.active {
+            background-color: #ff6b6b;
+            color: white;
+            border-color: #ff6b6b;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 50px 20px;
+            color: #999;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spin {
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>优惠券排行榜</h1>
+            <p>按面额从高到低排序</p>
+            <button id="refreshBtn" class="refresh-btn">
+                <i>↻</i> 刷新数据
+            </button>
+        </div>
+        
+        <div id="stats" class="stats">
+            <div class="stat-item">
+                <div id="totalCost" class="stat-value">0</div>
+                <div class="stat-label">优惠券总金额</div>
+            </div>
+            <div class="stat-item">
+                <div id="totalCount" class="stat-value">0</div>
+                <div class="stat-label">优惠券总数量</div>
+            </div>
+        </div>
+        
+        <div id="content">
+            <div class="loading">加载中，请稍候... <span class="spin">↻</span></div>
+        </div>
+        
+        <div id="pagination" class="pagination"></div>
+    </div>
+
+    <script>
+        // 当前页码
+        let currentPage = 1;
+        // 每页显示数量
+        const pageSize = 20;
+        // 总记录数
+        let totalCount = 0;
+        // 总金额
+        let totalCost = 0;
+        
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载数据
+            loadData();
+            
+            // 刷新按钮点击事件
+            document.getElementById('refreshBtn').addEventListener('click', function() {
+                this.querySelector('i').classList.add('spin');
+                loadData().then(() => {
+                    setTimeout(() => {
+                        this.querySelector('i').classList.remove('spin');
+                    }, 500);
+                });
+            });
+        });
+        
+        // 加载数据
+        async function loadData() {
+            try {
+                const response = await fetch(`/api/token/coupon/list?page=${currentPage}&limit=${pageSize}`);
+                const result = await response.json();
+                
+                if (result.code === 0) {
+                    renderData(result.data);
+                    totalCount = result.count;
+                    totalCost = result.total_cost;
+                    updateStats();
+                    renderPagination();
+                } else {
+                    showError('获取数据失败');
+                }
+            } catch (error) {
+                showError('网络错误，请稍后重试');
+                console.error('Error:', error);
+            }
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('totalCost').textContent = totalCost;
+        }
+        
+        // 渲染数据
+        function renderData(data) {
+            const contentEl = document.getElementById('content');
+            
+            if (!data || data.length === 0) {
+                contentEl.innerHTML = '<div class="no-data">暂无数据</div>';
+                return;
+            }
+            
+            let html = '<ul class="ranking-list">';
+            
+            data.forEach((item, index) => {
+                const rankClass = index < 3 ? `rank-${index + 1}` : 'rank-other';
+                const actualRank = (currentPage - 1) * pageSize + index + 1;
+                
+                html += `
+                    <li class="ranking-item">
+                        <div class="rank ${rankClass}">${actualRank}</div>
+                        <div class="info">
+                            <div class="uid">账号UID: ${item.pdd_uid}</div>
+                        </div>
+                        <div class="cost">${(item.cost)}</div>
+                    </li>
+                `;
+            });
+            
+            html += '</ul>';
+            contentEl.innerHTML = html;
+        }
+        
+        // 渲染分页
+        function renderPagination() {
+            const paginationEl = document.getElementById('pagination');
+            const totalPages = Math.ceil(totalCount / pageSize);
+            
+            if (totalPages <= 1) {
+                paginationEl.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            
+            // 上一页按钮
+            html += `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">上一页</button>`;
+            
+            // 页码按钮
+            const maxPageButtons = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxPageButtons / 2));
+            let endPage = Math.min(totalPages, startPage + maxPageButtons - 1);
+            
+            if (endPage - startPage + 1 < maxPageButtons) {
+                startPage = Math.max(1, endPage - maxPageButtons + 1);
+            }
+            
+            if (startPage > 1) {
+                html += `<button class="page-btn" onclick="changePage(1)">1</button>`;
+                if (startPage > 2) {
+                    html += `<span>...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `<span>...</span>`;
+                }
+                html += `<button class="page-btn" onclick="changePage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            // 下一页按钮
+            html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">下一页</button>`;
+            
+            paginationEl.innerHTML = html;
+        }
+        
+        // 切换页码
+        function changePage(page) {
+            if (page < 1 || page > Math.ceil(totalCount / pageSize) || page === currentPage) {
+                return;
+            }
+            
+            currentPage = page;
+            document.getElementById('content').innerHTML = '<div class="loading">加载中，请稍候... <span class="spin">↻</span></div>';
+            loadData();
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            const contentEl = document.getElementById('content');
+            contentEl.innerHTML = `<div class="no-data">${message}</div>`;
+        }
+    </script>
+</body>
+</html> 
